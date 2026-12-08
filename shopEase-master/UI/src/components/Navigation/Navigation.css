@@ -1,0 +1,15 @@
+.active-link {
+    color: #111827;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+}
+
+.nav-link {
+    color: #4b5563;
+    transition: color 160ms ease;
+}
+
+.nav-link:hover {
+    color: #111827;
+}

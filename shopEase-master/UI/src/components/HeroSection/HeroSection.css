@@ -1,0 +1,69 @@
+@media (max-width: 767px) {
+    .hero-section {
+        min-height: clamp(34rem, 114vw, 45rem);
+    }
+
+    .hero-background img {
+        object-position: 30% 8%;
+    }
+
+    .hero-overlay {
+        background-image: linear-gradient(
+            90deg,
+            rgb(28 21 18 / 68%) 0%,
+            rgb(28 21 18 / 46%) 42%,
+            rgb(28 21 18 / 12%) 100%
+        );
+    }
+
+    .hero-content {
+        padding-top: 9rem;
+        padding-bottom: 2.5rem;
+    }
+
+    .hero-copy {
+        max-width: 56vw;
+    }
+
+    .hero-eyebrow {
+        font-size: 0.68rem;
+        line-height: 1.3;
+        letter-spacing: 0.16em;
+    }
+
+    .hero-heading {
+        max-width: 11ch;
+        margin-top: 0.9rem;
+        font-size: clamp(2rem, 8vw, 2.5rem);
+        line-height: 1.08;
+    }
+
+    .hero-description {
+        max-width: 17rem;
+        margin-top: 0.85rem;
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .hero-action {
+        min-height: 3rem;
+        margin-top: 1.2rem;
+        padding-right: 1.35rem;
+        padding-left: 1.35rem;
+        font-size: 0.9rem;
+    }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+    .hero-background img {
+        object-position: center 8%;
+    }
+
+    .hero-copy {
+        max-width: 50vw;
+    }
+
+    .hero-heading {
+        max-width: 13ch;
+    }
+}
