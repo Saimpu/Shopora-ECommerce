@@ -9,6 +9,10 @@
       "destination": "https://shopora.duckdns.org/login/oauth2/code/google"
     },
     {
+      "source": "/oauth2/success",
+      "destination": "https://shopora.duckdns.org/oauth2/success"
+    },
+    {
       "source": "/oauth2/exchange",
       "destination": "https://shopora.duckdns.org/oauth2/exchange"
     },

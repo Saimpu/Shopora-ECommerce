@@ -3,6 +3,7 @@ package com.thecodereveal.shopease.auth.config;
 import jakarta.servlet.DispatcherType;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -32,7 +33,12 @@ public class WebSecurityConfig {
     private JWTTokenHelper jwtTokenHelper;
 
     @Autowired
-    private OAuth2AuthenticationFailureHandler oAuth2AuthenticationFailureHandler;
+    private OAuth2AuthenticationFailureHandler
+            oAuth2AuthenticationFailureHandler;
+
+    // OAuth2 success URL for local and production environments
+    @Value("${app.oauth2.success-url:/oauth2/success}")
+    private String oauth2SuccessUrl;
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -70,19 +76,22 @@ public class WebSecurityConfig {
                                 "/login/oauth2/code/**"
                         ).permitAll()
 
-                        // The session-bound one-time code is the only public
-                        // OAuth token-exchange entry point.
+                        // Allow OAuth2 exchange preflight
                         .requestMatchers(
                                 HttpMethod.OPTIONS,
                                 "/oauth2/exchange"
                         ).permitAll()
+
+                        // Exchange session-bound one-time login code
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/oauth2/exchange"
                         ).permitAll()
 
-                        .requestMatchers("/oauth2/success")
-                        .authenticated()
+                        // OAuth2 success requires authentication
+                        .requestMatchers(
+                                "/oauth2/success"
+                        ).authenticated()
 
                         // Everyone can view products and categories
                         .requestMatchers(
@@ -106,22 +115,33 @@ public class WebSecurityConfig {
                                 "/api/file",
                                 "/api/file/**"
                         ).hasAuthority("ADMIN")
+
+                        // Stripe webhook
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/webhook/stripe"
                         ).permitAll()
 
-                        // Order administration is server-side ADMIN-only.
-                        .requestMatchers("/api/admin/**").hasAuthority("ADMIN")
+                        // Order administration
+                        .requestMatchers(
+                                "/api/admin/**"
+                        ).hasAuthority("ADMIN")
+
                         // Remaining APIs require authentication
                         .anyRequest().authenticated()
                 )
 
                 // Google OAuth2 login
                 .oauth2Login(oauth2 -> oauth2
-                        .defaultSuccessUrl("/oauth2/success", true)
+
+                        // Configurable success redirect
+                        .defaultSuccessUrl(oauth2SuccessUrl, true)
+
                         .loginPage("/oauth2/authorization/google")
-                        .failureHandler(oAuth2AuthenticationFailureHandler)
+
+                        .failureHandler(
+                                oAuth2AuthenticationFailureHandler
+                        )
                 )
 
                 // Return 401 for unauthenticated API requests
