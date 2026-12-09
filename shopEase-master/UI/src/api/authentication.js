@@ -1,13 +1,20 @@
 import api from './client';
 
-// The OAuth authorization code is bound to the Spring session cookie. It is
-// redeemed once and is deliberately sent without an existing Bearer token.
-export const exchangeOAuth2CodeAPI = async code => {
+// Exchange Google OAuth2 login code
+export const exchangeOAuth2CodeAPI = async (code) => {
+
     const response = await api.post(
         '/oauth2/exchange',
         { code },
-        { withCredentials: true, skipAuth: true }
+        {
+            ...(import.meta.env.PROD
+                ? { baseURL: window.location.origin }
+                : {}),
+            withCredentials: true,
+            skipAuth: true
+        }
     );
+
     return response.data;
 };
 

@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/oauth2/authorization/google",
+      "destination": "https://shopora.duckdns.org/oauth2/authorization/google"
+    },
+    {
+      "source": "/login/oauth2/code/google",
+      "destination": "https://shopora.duckdns.org/login/oauth2/code/google"
+    },
+    {
+      "source": "/oauth2/exchange",
+      "destination": "https://shopora.duckdns.org/oauth2/exchange"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
