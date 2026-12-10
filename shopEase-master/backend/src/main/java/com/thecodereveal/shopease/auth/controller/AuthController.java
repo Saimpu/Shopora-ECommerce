@@ -1,5 +1,7 @@
 package com.thecodereveal.shopease.auth.controller;
-
+import com.thecodereveal.shopease.auth.entities.AuthProvider;
+import com.thecodereveal.shopease.auth.repositories.UserDetailRepository;
+import org.springframework.security.authentication.DisabledException;
 import com.thecodereveal.shopease.auth.config.JWTTokenHelper;
 import com.thecodereveal.shopease.auth.dto.LoginRequest;
 import com.thecodereveal.shopease.auth.dto.RegistrationRequest;
@@ -29,7 +31,8 @@ public class AuthController {
 
     @Autowired
     RegistrationService registrationService;
-
+    @Autowired
+    UserDetailRepository userDetailRepository;
     @Autowired
     UserDetailsService userDetailsService;
 
@@ -38,25 +41,66 @@ public class AuthController {
 
 
     @PostMapping("/login")
-    public ResponseEntity<UserToken> login(@RequestBody LoginRequest loginRequest){
-        try{
-            Authentication authentication= UsernamePasswordAuthenticationToken.unauthenticated(loginRequest.getUserName(),
-                    loginRequest.getPassword());
+    public ResponseEntity<UserToken> login(
+            @RequestBody LoginRequest loginRequest) {
 
-            Authentication authenticationResponse = this.authenticationManager.authenticate(authentication);
+        if (loginRequest == null ||
+                loginRequest.getUserName() == null ||
+                loginRequest.getUserName().isBlank() ||
+                loginRequest.getPassword() == null ||
+                loginRequest.getPassword().toString().isBlank()) {
 
-            if(authenticationResponse.isAuthenticated()){
-                User user= (User) authenticationResponse.getPrincipal();
-                if(!user.isEnabled()) {
-                    return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+
+        User existingUser = userDetailRepository.findByEmail(
+                loginRequest.getUserName().trim()
+        );
+
+        // Only eligible accounts can use password login
+        if (existingUser == null ||
+                !existingUser.isEnabled() ||
+                !AuthProvider.supportsManualLogin(
+                        existingUser.getProvider()) ||
+                existingUser.getPassword() == null ||
+                existingUser.getPassword().isBlank()) {
+
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
+
+        try {
+
+            Authentication authentication =
+                    UsernamePasswordAuthenticationToken.unauthenticated(
+                            loginRequest.getUserName().trim(),
+                            loginRequest.getPassword()
+                    );
+
+            Authentication authenticationResponse =
+                    authenticationManager.authenticate(authentication);
+
+            if (authenticationResponse.isAuthenticated()) {
+
+                User user =
+                        (User) authenticationResponse.getPrincipal();
+
+                if (!user.isEnabled()) {
+                    return new ResponseEntity<>(
+                            HttpStatus.UNAUTHORIZED);
                 }
 
                 String token = jwtTokenHelper.generateToken(user);
-                UserToken userToken= UserToken.builder().token(token).build();
-                return new ResponseEntity<>(userToken,HttpStatus.OK);
+
+                UserToken userToken = UserToken.builder()
+                        .token(token)
+                        .build();
+
+                return new ResponseEntity<>(
+                        userToken, HttpStatus.OK);
             }
 
-        } catch (BadCredentialsException e) {
+        } catch (BadCredentialsException | DisabledException e) {
+
             return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
         }
 

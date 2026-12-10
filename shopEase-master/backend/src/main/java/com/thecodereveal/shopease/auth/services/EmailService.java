@@ -35,14 +35,15 @@ public class EmailService {
     // Registration verification email
     public String sendMail(User user) {
 
-        String subject = "Verify your email";
+        String subject = "Verify your Shopora email address";
 
         String mailContent =
                 "Hello " + user.getFirstName() + ",\n\n"
                         + "Your verification code is: "
                         + user.getVerificationCode() + "\n\n"
                         + "Please enter this code to verify your email.\n\n"
-                        + "Regards,\nShopEase";
+                        + "If you did not request this code, you can ignore this email.\n\n"
+                        + "Regards,\nShopora";
 
         try {
             log.info("Sending registration verification email");
@@ -73,17 +74,17 @@ public class EmailService {
         String content =
                 "Hello " + user.getFirstName() + ",\n\n"
                         + "We received a password reset request "
-                        + "for your ShopEase account.\n\n"
+                        + "for your Shopora account.\n\n"
                         + "Reset your password using this link:\n"
                         + resetLink + "\n\n"
                         + "This link expires in 15 minutes.\n\n"
                         + "If you did not request a password reset, "
                         + "please ignore this email.\n\n"
-                        + "Regards,\nShopEase";
+                        + "Regards,\nShopora";
 
         log.info("Sending password reset email");
 
-        emailTransport.send(user.getEmail(), "Reset your ShopEase password", content, false);
+        emailTransport.send(user.getEmail(), "Reset your Shopora password", content, false);
 
         log.info("Password reset email accepted by email provider");
     }
@@ -163,12 +164,12 @@ public class EmailService {
 
         String title = titles.getOrDefault(
                 eventType,
-                "ShopEase order update"
+                "Shopora order update"
         );
 
         String safeName = escapeHtml(
                 customerName == null
-                        ? "ShopEase customer"
+                        ? "Shopora customer"
                         : customerName
         );
 
@@ -302,7 +303,7 @@ public class EmailService {
                         + "background:#18181b;"
                         + "color:#fff;"
                         + "font-weight:700'>"
-                        + "ShopEase</header>"
+                        + "Shopora</header>"
 
                         + "<main style='padding:28px'>"
 
@@ -330,7 +331,63 @@ public class EmailService {
 
                         + "View order details</a></p>"
 
+                        + "<p>Thank you,</p><p>Shopora Team</p>"
                         + "</main></div></body></html>";
+
+        // Plain-text alternative containing the same order information.
+        StringBuilder plain = new StringBuilder()
+                .append(title).append("\n\n")
+                .append("Hello ")
+                .append(customerName == null ? "Shopora customer" : customerName)
+                .append(",\n\n")
+                .append("Here is the latest update for your order.\n\n")
+                .append("Order: ").append(textValue(orderId)).append("\n");
+
+        if (orderDate != null) {
+            plain.append("Order date: ")
+                    .append(new SimpleDateFormat("d MMM yyyy").format(orderDate))
+                    .append("\n");
+        }
+
+        plain.append("Order status: ").append(textValue(orderStatus)).append("\n")
+                .append("Payment method: ").append(textValue(paymentMethod)).append("\n")
+                .append("Order total: INR ")
+                .append(orderAmount == null ? "—" : orderAmount.toPlainString())
+                .append("\n");
+
+        if (productSummary != null && !productSummary.isEmpty()) {
+            plain.append("\nItems:\n");
+            for (String item : productSummary) {
+                plain.append("- ").append(textValue(item)).append("\n");
+            }
+        }
+
+        if (carrier != null && !carrier.isBlank()) {
+            plain.append("Delivery partner: ").append(carrier).append("\n");
+        }
+
+        if (trackingNumber != null && !trackingNumber.isBlank()) {
+            plain.append("Tracking number: ").append(trackingNumber).append("\n");
+        }
+
+        if (safeTrackingUrl != null) {
+            plain.append("Track your package: ").append(safeTrackingUrl).append("\n");
+        }
+
+        if (expectedDelivery != null) {
+            plain.append("Estimated delivery: ")
+                    .append(new SimpleDateFormat("d MMM yyyy").format(expectedDelivery))
+                    .append("\n");
+        }
+
+        if (refundAmount != null) {
+            plain.append("Refund: INR ").append(refundAmount.toPlainString())
+                    .append(" (").append(refundStatus == null ? "PENDING" : refundStatus)
+                    .append(")\n");
+        }
+
+        plain.append("\nView order details: ").append(orderLink)
+                .append("\n\nThank you,\nShopora Team");
 
         // Send email through configured provider
         log.info(
@@ -341,7 +398,7 @@ public class EmailService {
 
         try {
 
-            emailTransport.send(recipient, title + " · ShopEase", htmlContent, true);
+            emailTransport.send(recipient, "Shopora: " + title, plain.toString(), htmlContent);
 
             log.info(
                     "Order email accepted by email provider. Order: {}, Event: {}",
@@ -389,6 +446,10 @@ public class EmailService {
 
             return null;
         }
+    }
+
+    private String textValue(String value) {
+        return value == null ? "" : value;
     }
 
     // Prevent HTML injection
