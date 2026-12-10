@@ -26,7 +26,6 @@ public class ProductVariant {
 
     @Column(nullable = false)
     private String size;
-
     @Column(nullable = false)
     private Integer stockQuantity;
 
